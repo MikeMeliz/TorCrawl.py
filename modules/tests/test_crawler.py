@@ -77,6 +77,35 @@ class TestCrawlerFunctions(unittest.TestCase):
             contents = f.read()
         self.assertIn(img_link, contents)
 
+    def test_excludes_writes_payment_link_addresses(self):
+        """Wallet payment links are excluded and logged to _crypto.txt."""
+        now = self.crawler.timestamp
+        nano = 'nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3'
+        bitcoin = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq'
+        ether = '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359'
+        links = [
+            f'nano:{nano}?amount=1000000000000000000000000000000',
+            f'NANO:{nano}',
+            f'bitcoin:{bitcoin}?amount=0.001&label=Donation',
+            f'ethereum:pay-{ether}@1/transfer?value=1',
+        ]
+        for link in links:
+            self.assertTrue(self.crawler.excludes(link), f'Test Fail:: Link: {link} - not excluded')
+
+        self.assertEqual(self.crawler.findings["crypto_addresses"],
+                         {f'nano:{nano}', f'bitcoin:{bitcoin}', f'ethereum:{ether}'})
+        self.assertEqual(self.crawler.resources["crypto_addresses"][self.crawler.website],
+                         {f'nano:{nano}', f'bitcoin:{bitcoin}', f'ethereum:{ether}'})
+        with open(f"{self.out_path}/{now}_crypto.txt", 'r', encoding='UTF-8') as f:
+            lines = f.read().split()
+        self.assertEqual(sorted(lines), sorted({f'nano:{nano}', f'bitcoin:{bitcoin}', f'ethereum:{ether}'}))
+
+    def test_payment_address_ignores_other_links(self):
+        """Links that are not wallet payment links have no address."""
+        for link in ['bitcoin:?lightning=lnbc1', 'nano:<script>', 'javascript:alert(1)',
+                     'https://torcrawl.com/nano:x', 'monero:', 'nano']:
+            self.assertIsNone(self.crawler.payment_address(link), f'Test Fail:: Link: {link}')
+
     def test_excludes_writes_scripts_file(self):
         """Script links are excluded and logged to _scripts.txt."""
         now = self.crawler.timestamp

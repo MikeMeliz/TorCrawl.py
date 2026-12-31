@@ -10,6 +10,7 @@ RESOURCE_COLORS = {
     "scripts": "#f7a35c",
     "telephones": "#90ed7d",
     "emails": "#f45b5b",
+    "crypto_addresses": "#e4d354",
     "external_links": "#8085e9",
     "files": "#91e8e1",
 }

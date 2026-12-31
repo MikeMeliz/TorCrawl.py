@@ -16,6 +16,9 @@ from modules.checker import get_random_proxy
 from modules.checker import setup_proxy_connection
 
 DEFAULT_URL_REGEX = r'(?:(?:https?|ftp|file):\/\/|www\.)[^\s"\'<>]+'
+# Wallet payment links (scheme:address?amount=...), as BIP 21 defines them
+PAYMENT_SCHEMES = ('bitcoin', 'litecoin', 'monero', 'ethereum', 'nano')
+PAYMENT_ADDRESS = re.compile(r'^[A-Za-z0-9_]{20,130}$')
 DEFAULT_REGEX_FILE = os.path.abspath(
     os.path.join(os.path.dirname(__file__), os.pardir, 'res', 'regex_patterns.txt')
 )
@@ -45,6 +48,7 @@ class Crawler:
             "scripts": set(),
             "telephones": set(),
             "emails": set(),
+            "crypto_addresses": set(),
             "files": set(),
         }
         self.normalized_links = set()
@@ -54,6 +58,7 @@ class Crawler:
             "scripts": set(),
             "telephones": set(),
             "emails": set(),
+            "crypto_addresses": set(),
             "files": set(),
         }
         self.resources = {
@@ -62,6 +67,7 @@ class Crawler:
             "scripts": defaultdict(set),
             "telephones": defaultdict(set),
             "emails": defaultdict(set),
+            "crypto_addresses": defaultdict(set),
             "files": defaultdict(set),
         }
         self.edges = set()
@@ -157,12 +163,39 @@ class Crawler:
             self.findings["emails"].add(str(link))
             self.resources["emails"][source].add(str(link))
             return True
+        # Wallet payment links
+        elif address := self.payment_address(link):
+            file_path = self.out_path + '/' + now + '_crypto.txt'
+            self._log_once("crypto_addresses", address, file_path)
+            self.findings["crypto_addresses"].add(address)
+            self.resources["crypto_addresses"][source].add(address)
+            return True
         # Other files
         elif re.search('^.*\\.(pdf|doc)$', link, re.IGNORECASE):
             file_path = self.out_path + '/' + now + '_files.txt'
             self._log_once("files", link, file_path)
             self.findings["files"].add(str(link))
             return True
+
+    @staticmethod
+    def payment_address(link):
+        """ Address of a wallet payment link (nano:..., bitcoin:...).
+
+        :param link: String
+        :return: String 'scheme:address' without the query, or None.
+        """
+        scheme, sep, rest = link.partition(':')
+        scheme = scheme.lower()
+        if not sep or scheme not in PAYMENT_SCHEMES:
+            return None
+        address = rest.removeprefix('//').split('?', 1)[0]
+        if scheme == 'ethereum':
+            # EIP-681: ethereum:[pay-]address[@chain_id][/function]
+            address = address.removeprefix('pay-').split('@', 1)[0].split('/', 1)[0]
+        address = address.strip()
+        if not PAYMENT_ADDRESS.match(address):
+            return None
+        return f"{scheme}:{address}"
 
     def canonical(self, link):
         """ Canonicalization of the link.
@@ -370,6 +403,7 @@ class Crawler:
             "scripts": sorted(self.findings["scripts"]),
             "telephones": sorted(self.findings["telephones"]),
             "emails": sorted(self.findings["emails"]),
+            "crypto_addresses": sorted(self.findings["crypto_addresses"]),
             "files": sorted(self.findings["files"]),
         }
 

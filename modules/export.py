@@ -13,6 +13,7 @@ def _build_xml_tree(data):
         "scripts": "script",
         "telephones": "telephone",
         "emails": "email",
+        "crypto_addresses": "crypto_address",
         "files": "file",
     }
 

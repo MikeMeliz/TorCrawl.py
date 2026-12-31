@@ -44,6 +44,20 @@ class TestExportFunctions(unittest.TestCase):
         self.assertIn("https://torcrawl.com/about", data["links"])
         self.assertIn("https://external.com/path", data["external_links"])
 
+    def test_export_findings_include_crypto_addresses(self):
+        prefix = f"{self.crawler.timestamp}_results_test_crypto"
+        address = "nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3"
+        self.crawler.findings["crypto_addresses"].add(address)
+
+        payload = self.crawler.export_payload()
+        export_json(self.out_path, prefix, payload["data"], verbose=False)
+        with open(os.path.join(self.out_path, f"{prefix}.json"), "r", encoding="UTF-8") as json_file:
+            self.assertEqual(json.load(json_file)["crypto_addresses"], [address])
+
+        export_xml(self.out_path, prefix, payload["data"], verbose=False)
+        root = ET.parse(os.path.join(self.out_path, f"{prefix}.xml")).getroot()
+        self.assertEqual([el.text for el in root.find("crypto_addresses")], [address])
+
     def test_export_findings_creates_xml(self):
         prefix = f"{self.crawler.timestamp}_results_test_xml"
         self.crawler.findings["links"].update({"https://torcrawl.com"})

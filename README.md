@@ -186,6 +186,8 @@ $ python torcrawl.py -v -u http://www.github.com/ -c -d 2 -p 5 -e
 ```
 ***Note:*** *The default (and only for now) file for crawler's links is the `links.txt` document. Also, to extract right after the crawl you have to give `-e` argument*
 
+Besides the links, the crawler sorts what the pages point to into their own files: images, scripts, external links, telephones (`tel:`), emails (`mailto:`), files, and wallet addresses from payment links (`bitcoin:`, `litecoin:`, `monero:`, `ethereum:`, `nano:`) in `_crypto.txt`, written as `scheme:address` without the amount. The same categories are in the JSON, XML and SQLite exports.
+
 Following the same logic; you can parse all these pages to grep (for example) and search for specific text:
 
 ```shell
